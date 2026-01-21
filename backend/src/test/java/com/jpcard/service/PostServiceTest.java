@@ -38,7 +38,7 @@ class PostServiceTest {
 
         when(postRepository.save(any(Post.class))).thenReturn(post);
 
-        Post created = postService.create("Test Title", "Content", false, "User", "127.0.0.1", null);
+        Post created = postService.create("Test Title", "Content", false, "User", "127.0.0.1", null, false);
 
         assertNotNull(created);
         assertEquals("Test Title", created.getTitle());
@@ -53,7 +53,7 @@ class PostServiceTest {
 
         when(postRepository.findById(1L)).thenReturn(Optional.of(post));
 
-        Post updated = postService.update(1L, "New Title", "New Content", true);
+        Post updated = postService.update(1L, "New Title", "New Content", true, true);
 
         assertEquals("New Title", updated.getTitle());
         assertEquals(true, updated.isNotice());

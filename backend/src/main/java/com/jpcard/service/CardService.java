@@ -74,7 +74,7 @@ public class CardService {
     }
 
     @Transactional
-    public Card update(Long id, String term, String meaning, Long deckId) {
+    public Card update(Long id, String term, String meaning, Long deckId, Map<String, String> content) {
         Card card = findById(id);
         card.setTerm(term);
         card.setMeaning(meaning);
@@ -83,16 +83,25 @@ public class CardService {
                     .orElseThrow(() -> new ResourceNotFoundException("Deck not found with id: " + deckId));
             card.setDeck(deck);
         } else {
-            card.setDeck(null); // Optional: allow unassigning
+            card.setDeck(null);
+        }
+        if (content != null) {
+            try {
+                card.setContentJson(objectMapper.writeValueAsString(content));
+            } catch (Exception e) {
+                throw new RuntimeException("Failed to serialize content", e);
+            }
         }
         return card;
     }
 
     @Transactional
+    public Card update(Long id, String term, String meaning, Long deckId) {
+        return update(id, term, meaning, deckId, null);
+    }
+
+    @Transactional
     public Card update(Long id, String term, String meaning) {
-        // Preserve existing deck if not specified? Or clear it?
-        // For "Edit Card" page, we usually send all data.
-        // If I keep this old method, I should probably not touch the deck.
         Card card = findById(id);
         card.setTerm(term);
         card.setMeaning(meaning);

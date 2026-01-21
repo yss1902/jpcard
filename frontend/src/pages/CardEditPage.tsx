@@ -25,14 +25,13 @@ export default function CardEditPage() {
 
             setDeckId(card.deckId ? String(card.deckId) : "");
 
-            let parsedContent = {};
-            try {
-                if (card.contentJson) parsedContent = JSON.parse(card.contentJson);
-            } catch (e) {
-                console.error("Failed to parse contentJson", e);
+            let parsedContent: Record<string, string> = {};
+
+            if (card.content && Object.keys(card.content).length > 0) {
+                parsedContent = card.content;
             }
 
-            // Fallback for legacy cards without contentJson
+            // Fallback for legacy cards without content map
             if (Object.keys(parsedContent).length === 0) {
                 // Determine fields based on deck
                 const deck = decksData.find(d => d.id === card.deckId);

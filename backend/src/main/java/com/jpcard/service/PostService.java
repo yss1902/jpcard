@@ -11,6 +11,7 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.io.File;
 import java.io.IOException;
+import java.util.Arrays;
 import java.util.List;
 import java.util.UUID;
 
@@ -37,11 +38,17 @@ public class PostService {
     }
 
     @Transactional
-    public Post create(String title, String content, boolean isNotice, String authorName, String ipAddress, List<MultipartFile> files) {
+    public Post create(String title, String content, boolean isNotice, String authorName, String ipAddress, List<MultipartFile> files, boolean isManager) {
         Post post = new Post();
         post.setTitle(title);
         post.setContent(content);
+
+        // Only managers can create notices
+        if (isNotice && !isManager) {
+            isNotice = false;
+        }
         post.setNotice(isNotice);
+
         post.setAuthorName(authorName);
         post.setIpAddress(ipAddress);
         Post savedPost = postRepository.save(post);
@@ -51,6 +58,8 @@ public class PostService {
                 if (file.isEmpty()) continue;
                 try {
                     String originalFilename = file.getOriginalFilename();
+                    validateFileExtension(originalFilename);
+
                     String storeFilename = createStoreFilename(originalFilename);
                     String fullPath = getFullPath(storeFilename);
 
@@ -82,6 +91,14 @@ public class PostService {
         return (pos == -1) ? "" : originalFilename.substring(pos + 1);
     }
 
+    private void validateFileExtension(String originalFilename) {
+        String ext = extractExt(originalFilename).toLowerCase();
+        List<String> allowed = Arrays.asList("jpg", "jpeg", "png", "gif", "webp");
+        if (!allowed.contains(ext)) {
+            throw new IllegalArgumentException("Invalid file type: " + ext);
+        }
+    }
+
     private String getFullPath(String filename) {
         String uploadDir = "uploads/";
         File dir = new File(uploadDir);
@@ -98,10 +115,26 @@ public class PostService {
     }
 
     @Transactional
-    public Post update(Long id, String title, String content, boolean isNotice) {
+    public Post update(Long id, String title, String content, boolean isNotice, boolean isManager) {
         Post post = findById(id);
         post.setTitle(title);
         post.setContent(content);
+
+        // Only managers can set notice
+        if (isNotice && !isManager) {
+            // If it was already a notice, and a non-manager edits it, should it stay a notice?
+            // Usually, only managers should be touching notices.
+            // If a regular user edits their own post (if allowed), they shouldn't be able to make it a notice.
+            // If it was ALREADY a notice, can they keep it a notice?
+            // The requirement says "Any anonymous user can create ... Notices".
+            // Let's enforce: if !isManager, isNotice becomes false (or stays false).
+            // But if it was already true?
+            // Ideally, regular users shouldn't be able to edit notices at all if they aren't theirs.
+            // Assuming post ownership logic exists or anyone can edit anonymous posts?
+            // For now, let's enforce: !isManager -> isNotice = false.
+            // This is safer.
+            isNotice = false;
+        }
         post.setNotice(isNotice);
         return post;
     }

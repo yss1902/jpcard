@@ -178,6 +178,17 @@ export default function StudyPage() {
           <div className="card-face card-back">
             <span className="card-label">MEANING</span>
             <h2>{currentCard.meaning}</h2>
+            {currentCard.content && Object.entries(currentCard.content).length > 0 && (
+                <div style={{ marginTop: 20, textAlign: 'left', width: '100%', fontSize: '0.9rem', overflowY: 'auto', maxHeight: '100px' }}>
+                    {Object.entries(currentCard.content).map(([key, value]) => (
+                        (value !== currentCard.term && value !== currentCard.meaning) && (
+                            <div key={key} style={{ marginBottom: 5 }}>
+                                <strong style={{ color: '#aaa', textTransform: 'uppercase', fontSize: '0.75rem' }}>{key}:</strong> {value}
+                            </div>
+                        )
+                    ))}
+                </div>
+            )}
             <button
               className="icon-btn"
               onClick={(e) => { e.stopPropagation(); speak(currentCard.meaning, "en-US"); }}
