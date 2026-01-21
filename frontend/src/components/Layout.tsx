@@ -8,7 +8,7 @@ interface LayoutProps {
   subtitle?: string;
 }
 
-export default function Layout({ children, pageTitle, subtitle }: LayoutProps) {
+export default function Layout({ children }: LayoutProps) {
   const { pathname } = useLocation();
   const token = localStorage.getItem("token");
 

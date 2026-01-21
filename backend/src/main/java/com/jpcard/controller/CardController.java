@@ -6,6 +6,8 @@ import com.jpcard.domain.card.Card;
 import com.jpcard.service.CardService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.core.type.TypeReference;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
@@ -26,6 +28,7 @@ import java.util.stream.Collectors;
 public class CardController {
 
     private final CardService cardService;
+    private final ObjectMapper objectMapper;
 
     @GetMapping
     public ResponseEntity<List<CardResponse>> list(
@@ -35,7 +38,7 @@ public class CardController {
 
         List<Card> cards = cardService.search(deckId, memorized, q);
         List<CardResponse> responses = cards.stream()
-                .map(card -> new CardResponse(card.getId(), card.getTerm(), card.getMeaning(), card.isMemorized(), card.getDeck() != null ? card.getDeck().getId() : null))
+                .map(this::mapToResponse)
                 .collect(Collectors.toList());
         return ResponseEntity.ok(responses);
     }
@@ -43,25 +46,44 @@ public class CardController {
     @GetMapping("/{id}")
     public ResponseEntity<CardResponse> get(@PathVariable Long id) {
         var card = cardService.findById(id);
-        return ResponseEntity.ok(new CardResponse(card.getId(), card.getTerm(), card.getMeaning(), card.isMemorized(), card.getDeck() != null ? card.getDeck().getId() : null));
+        return ResponseEntity.ok(mapToResponse(card));
     }
 
     @PostMapping
     public ResponseEntity<CardResponse> create(@RequestBody CardRequest request) {
         var card = cardService.create(request.term(), request.meaning(), request.deckId(), request.content());
-        return ResponseEntity.ok(new CardResponse(card.getId(), card.getTerm(), card.getMeaning(), card.isMemorized(), card.getDeck() != null ? card.getDeck().getId() : null));
+        return ResponseEntity.ok(mapToResponse(card));
     }
 
     @PutMapping("/{id}")
     public ResponseEntity<CardResponse> update(@PathVariable Long id, @RequestBody CardRequest request) {
-        var card = cardService.update(id, request.term(), request.meaning(), request.deckId());
-        return ResponseEntity.ok(new CardResponse(card.getId(), card.getTerm(), card.getMeaning(), card.isMemorized(), card.getDeck() != null ? card.getDeck().getId() : null));
+        var card = cardService.update(id, request.term(), request.meaning(), request.deckId(), request.content());
+        return ResponseEntity.ok(mapToResponse(card));
     }
 
     @PatchMapping("/{id}/memorized")
     public ResponseEntity<CardResponse> updateMemorizedStatus(@PathVariable Long id, @RequestBody boolean isMemorized) {
         var card = cardService.changeMemorizedStatus(id, isMemorized);
-        return ResponseEntity.ok(new CardResponse(card.getId(), card.getTerm(), card.getMeaning(), card.isMemorized(), card.getDeck() != null ? card.getDeck().getId() : null));
+        return ResponseEntity.ok(mapToResponse(card));
+    }
+
+    private CardResponse mapToResponse(Card card) {
+        java.util.Map<String, String> content = java.util.Collections.emptyMap();
+        if (card.getContentJson() != null && !card.getContentJson().isEmpty()) {
+            try {
+                content = objectMapper.readValue(card.getContentJson(), new TypeReference<java.util.Map<String, String>>() {});
+            } catch (Exception e) {
+                // ignore parse error
+            }
+        }
+        return new CardResponse(
+            card.getId(),
+            card.getTerm(),
+            card.getMeaning(),
+            card.isMemorized(),
+            card.getDeck() != null ? card.getDeck().getId() : null,
+            content
+        );
     }
 
     @DeleteMapping("/{id}")

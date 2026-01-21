@@ -57,17 +57,29 @@ public class PostController {
             @RequestParam(value = "isNotice", required = false, defaultValue = "false") boolean isNotice,
             @RequestParam(value = "files", required = false) List<org.springframework.web.multipart.MultipartFile> files,
             HttpServletRequest httpRequest) {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        boolean isManager = isManager(authentication);
         String authorName = determineAuthorName(httpRequest);
         String ipAddress = httpRequest.getRemoteAddr();
 
-        var post = postService.create(title, content, isNotice, authorName, ipAddress, files);
+        var post = postService.create(title, content, isNotice, authorName, ipAddress, files, isManager);
         return ResponseEntity.ok(mapToResponse(post));
     }
 
     @PutMapping("/{id}")
     public ResponseEntity<PostResponse> update(@PathVariable Long id, @RequestBody PostRequest request) {
-        var post = postService.update(id, request.title(), request.content(), request.isNotice());
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        boolean isManager = isManager(authentication);
+        var post = postService.update(id, request.title(), request.content(), request.isNotice(), isManager);
         return ResponseEntity.ok(mapToResponse(post));
+    }
+
+    private boolean isManager(Authentication authentication) {
+        if (authentication != null && authentication.isAuthenticated()) {
+            return authentication.getAuthorities().stream()
+                    .anyMatch(a -> a.getAuthority().equals("ROLE_MANAGER"));
+        }
+        return false;
     }
 
     @DeleteMapping("/{id}")
